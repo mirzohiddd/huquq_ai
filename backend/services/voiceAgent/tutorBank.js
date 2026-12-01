@@ -86,7 +86,7 @@ function shuffle(arr, rand) {
 }
 
 /* Mustaqil o'qiladigan asosiy fikr: olmosh bilan boshlanmaydi va yetarli uzun. */
-const SELF_CONTAINED = (kp) => kp.split(/\s+/).length >= 4 && !/^(bu|u|ular|shu|bunda|unda|это|он|она)\b/i.test(kp);
+const { tokensOf, overlap, pickTexts, selfContained: SELF_CONTAINED } = require("../quizDistractors");
 
 /* "«fikr» — bu qaysi mavzuga oid?" Variantlar — SHU sohaning boshqa
    darslaridagi mavzu nomlari (yaqin, lekin aniq farqli). */
@@ -96,11 +96,13 @@ function keyPointQuestion(area, pos) {
   const pool = topic.keyPoints.filter(SELF_CONTAINED);
   const fact = (pool.length ? pool : topic.keyPoints)[Math.floor(rand() * (pool.length || topic.keyPoints.length))];
   const list = topics().get(key);
-  const wrong = [];
-  for (let i = 0; wrong.length < 3 && i < 40; i++) {
-    const t = list[Math.floor(rand() * list.length)];
-    if (t.lesson !== topic.lesson && t.heading !== topic.heading && !wrong.includes(t.heading) && t.heading.length < 90) wrong.push(t.heading);
-  }
+  const tokOf = (t) => tokensOf(`${t.heading} ${t.keyPoints.join(" ")} ${t.text}`);
+  const own = tokOf(topic);
+  const other = list.filter((t) => t.lesson !== topic.lesson && t.heading.length < 90);
+  const clear = other.filter((t) => overlap(tokOf(t), own) < 0.12);
+  const heads = (arr) => arr.map((t) => t.heading);
+  let wrong = pickTexts(topic.heading, own, heads(clear), 3, rand);
+  if (wrong.length < 3) wrong = [...new Set([...wrong, ...shuffle(heads(other), rand)])].filter((h) => h !== topic.heading).slice(0, 3);
   const options = shuffle([topic.heading, ...wrong], rand);
   return {
     id: `kp:${area}:${pos}`,
@@ -119,6 +121,9 @@ async function quizzes() {
   return list;
 }
 
+/* Hayotiy savolda vaziyat alohida maydonda — usiz savol tushunarsiz. */
+const withSituation = (q) => (q.situation ? `${q.situation} ${q.q}` : q.q);
+
 async function bankQuestion(area, pos) {
   const title = AREA.get(area)?.quiz;
   if (!title) return null;
@@ -126,7 +131,7 @@ async function bankQuestion(area, pos) {
   if (!quiz?.questions?.length) return null;
   const qi = Math.floor(rng(`qz:${area}:${pos}`)() * quiz.questions.length);
   const q = quiz.questions[qi];
-  return { id: `qz:${quiz._id}:${qi}`, q: q.q, options: q.options, correct: q.correct, explain: q.explain || "" };
+  return { id: `qz:${quiz._id}:${qi}`, q: withSituation(q), options: q.options, correct: q.correct, explain: q.explain || "" };
 }
 
 /** Savolni identifikatordan qayta tiklash (baholash uchun). */
@@ -136,7 +141,7 @@ async function questionById(id) {
   if (kind === "qz") {
     const quiz = (await quizzes()).find((q) => String(q._id) === a);
     const q = quiz?.questions?.[Number(b)];
-    return q ? { id, q: q.q, options: q.options, correct: q.correct, explain: q.explain || "" } : null;
+    return q ? { id, q: withSituation(q), options: q.options, correct: q.correct, explain: q.explain || "" } : null;
   }
   return null;
 }

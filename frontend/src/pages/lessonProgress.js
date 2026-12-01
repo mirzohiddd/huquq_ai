@@ -238,7 +238,7 @@ export function buildQuestionBank(quizzes, topicOf, lessonTopic) {
         key: questionKey(quiz._id, i),
         quizId: quiz._id,
         i: q.i ?? i,
-        q: q.q,
+        q: q.situation ? `${q.situation} ${q.q}` : q.q,
         options: q.options,
         explain: q.explain || "",
         source: quiz.title,

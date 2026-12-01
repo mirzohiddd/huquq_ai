@@ -14,6 +14,7 @@
  */
 const { articlesOf, titleOf } = require("./docView");
 const { importantArticles } = require("./explain");
+const { tokensOf, overlap } = require("../quizDistractors");
 const { getTopicIndex } = require("../localAI/lessonTopics");
 
 function shuffle(arr, seed) {
@@ -27,15 +28,27 @@ function shuffle(arr, seed) {
   return a;
 }
 
-/* Matndan savol uchun parcha: birinchi mazmunli jumla, 220 belgigacha. */
-function fragment(text = "") {
-  const first = String(text).split("\n").find((s) => s.trim().length > 40) || text;
-  const t = first.trim();
-  return t.length > 220 ? t.slice(0, 220).replace(/\s+\S*$/, "") + "…" : t;
+/* Matndan savol uchun parcha: dastlabki mazmunli jumlalardan modda NOMINI
+   eng kam takrorlaydigani (nomi ko'rinib turgan parcha — oson savol). */
+function fragment(text = "", title = "") {
+  const name = tokensOf(title);
+  const lines = String(text).split("\n").map((s) => s.trim()).filter((s) => s.length > 80 && /^\p{Lu}/u.test(s)).slice(0, 4);
+  const best = lines.map((s) => [[...tokensOf(s)].filter((w) => name.has(w)).length, s]).sort((a, b) => a[0] - b[0])[0]?.[1];
+  const t = (best || String(text).split("\n").find((s) => s.trim().length > 40) || text).trim();
+  return t.length > 260 ? t.slice(0, 260).replace(/\s+\S*$/, "") + "…" : t;
 }
 
+/* Chalg'ituvchilar — eng yaqin moddalar: nomi o'xshash yoki shu bobdagi
+   qo'shni. Nomi aynan bir xil modda olinmaydi (ikkita to'g'ri javob bo'lardi). */
 function optionsFor(correct, pool, seed) {
-  const others = shuffle(pool.filter((p) => p.num !== correct.num && p.title), seed).slice(0, 3);
+  const at = pool.indexOf(correct);
+  const tok = tokensOf(correct.title);
+  const norm = (t) => t.toLowerCase().replace(/[^\p{L}]/gu, "");
+  const own = norm(correct.title);
+  const ranked = shuffle(pool.filter((p) => p.num !== correct.num && p.title && norm(p.title) !== own), seed)
+    .map((p) => [overlap(tokensOf(p.title), tok) + 1 / (1 + Math.abs(pool.indexOf(p) - at) / 4), p])
+    .sort((a, b) => b[0] - a[0]);
+  const others = ranked.slice(0, 3).map((x) => x[1]);
   return shuffle([correct, ...others], seed + 7).map((o) => ({ num: o.num, title: o.title }));
 }
 
@@ -73,7 +86,7 @@ async function buildQuiz(code, { lang = "uz", size = 8, seed } = {}) {
     if (used.has(num)) continue;
     const p = byNum.get(num);
     const text = lang === "ru" && p.d.textRu ? p.d.textRu : p.d.text;
-    const frag = fragment(text);
+    const frag = fragment(text, p.title);
     if (frag.length < 40) continue;
     used.add(num);
     out.push({ type: "article", prompt: frag, answer: num, options: optionsFor(p, pool, s + out.length) });

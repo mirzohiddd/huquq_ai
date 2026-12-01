@@ -6,18 +6,11 @@
  * ⚠️ AI ISHLATILMAYDI va raqam/modda TO'QILMAYDI: har bir savolning to'g'ri
  * javobi mavzuning O'Z matnidan olinadi (misol → mavzu, asosiy xulosa,
  * ogohlantirish). Shu sabab to'g'ri javob doim haqiqiy. Chalg'ituvchi
- * variantlar faqat MAZMUNAN UZOQ mavzulardan tanlanadi — aks holda bir-biriga
+ * variantlar SHU kursdan, lekin so'zlari kesishmaydigan mavzulardan va uzunligi
+ * yaqin qilib tanlanadi (quizDistractors.js) — aks holda bir-biriga
  * yaqin ikki mavzu (umumiy va batafsil dars) ikkita "to'g'ri" javob berardi.
  */
-const WORD = /[\p{L}ʻʼ'’]{5,}/gu;
-const STOP = new Set(["qanday", "bo'lsa", "bo'ladi", "kerak", "mumkin", "uchun", "bilan", "hamda", "yoki", "agar", "lekin", "shuning", "barcha", "boshqa", "qilish", "qiladi", "huquqi", "huquqlari"]);
-const stem = (w) => w.toLowerCase().replace(/[ʻʼ’]/g, "'").slice(0, 6);
-const tokensOf = (s) => new Set((String(s).match(WORD) || []).map(stem).filter((w) => !STOP.has(w)));
-const overlap = (a, b) => {
-  let n = 0;
-  for (const w of a) if (b.has(w)) n++;
-  return n / Math.max(1, Math.min(a.size, b.size));
-};
+const { tokensOf, overlap, pickTexts, selfContained } = require("../../quizDistractors");
 
 function seeded(seed) {
   let h = 2166136261;
@@ -25,56 +18,59 @@ function seeded(seed) {
   return () => ((h = Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296;
 }
 
-/** Hovuzdan shartga mos `n` ta element (seed bilan barqaror). */
-function pickFrom(pool, n, seed, ok) {
-  const r = seeded(seed);
-  const out = [];
-  const start = Math.floor(r() * pool.length);
-  for (let i = 0; i < pool.length && out.length < n; i++) {
-    const x = pool[(start + i * 7919) % pool.length];
-    if (x && ok(x) && !out.includes(x)) out.push(x);
-  }
-  return out;
-}
-
 const short = (s, n = 180) => (s.length > n ? `${s.slice(0, n).replace(/\s+\S*$/, "")}…` : s);
 const far = (sec) => (o) => o.uid !== sec.uid && !o.generic && o.heading !== sec.heading && overlap(o.tok, sec.tok) < 0.12;
+
+/** Uchta chalg'ituvchi: avval shu kursdan, yetmasa boshqa kurslardan. `[matn, manba mavzu]`. */
+function wrongFor(sec, right, pools, textsOf, seed) {
+  const r = seeded(seed);
+  const pick = (pool, n, skip) => {
+    const src = new Map();
+    for (const o of pool) if (far(sec)(o)) for (const t of textsOf(o)) if (!skip.has(t)) src.set(t, o);
+    return pickTexts(right, sec.tok, [...src.keys()], n, r).map((t) => [t, src.get(t)]);
+  };
+  const own = pick(pools.course, 3, new Set());
+  return own.length === 3 ? own : [...own, ...pick(pools.other, 3 - own.length, new Set(own.map((x) => x[0])))];
+}
 
 /** Bitta mavzu kartasidan bitta savol. `kind` — "case" | "point" | "warn". */
 function fromSection(sec, kind, pools) {
   const kp = sec.keyPoints[0] || "";
   if (kind === "case" && sec.example && !sec.generic) {
-    const wrong = pickFrom(pools.course, 3, `c:${sec.uid}`, far(sec));
+    const wrong = wrongFor(sec, sec.heading, pools, (o) => [o.heading], `c:${sec.uid}`);
     if (wrong.length >= 2) {
       return {
-        kind, q: "Bu holat qaysi mavzuga oid?", text: sec.example,
+        kind, q: "Bu holatning huquqiy mohiyati qaysi mavzuga oid?", text: sec.example,
         options: [
           { t: sec.heading, ok: true, why: `To'g'ri. ${kp}` },
-          ...wrong.map((o) => ({ t: o.heading, ok: false, why: `«${o.heading}» — boshqa masala. Bu holatning mohiyati: ${kp}` })),
+          ...wrong.map(([t]) => ({ t, ok: false, why: `«${t}» — boshqa masala. Bu holatning mohiyati: ${kp}` })),
         ],
       };
     }
   }
   if (kind === "warn" && sec.warning) {
-    const wrong = pickFrom(pools.other, 3, `w:${sec.uid}`, (o) => o.warning && far(sec)(o));
+    const right = short(sec.warning);
+    const wrong = wrongFor(sec, right, pools, (o) => (o.warning ? [short(o.warning)] : []), `w:${sec.uid}`);
     if (wrong.length >= 2) {
       return {
-        kind, q: `«${sec.heading}» mavzusida qaysi xatodan saqlanish kerak?`,
+        kind, q: `Aynan «${sec.heading}» mavzusida qaysi xatodan saqlanish kerak?`,
         options: [
-          { t: short(sec.warning), ok: true, why: `To'g'ri. ${kp}` },
-          ...wrong.map((o) => ({ t: short(o.warning), ok: false, why: `Bu ogohlantirish boshqa mavzudan — «${o.heading}».` })),
+          { t: right, ok: true, why: `To'g'ri. ${kp}` },
+          ...wrong.map(([t, o]) => ({ t, ok: false, why: `Bu ogohlantirish boshqa mavzudan — «${o.heading}».` })),
         ],
       };
     }
   }
-  const right = sec.keyPoints[Math.floor(seeded(`p:${sec.uid}`)() * sec.keyPoints.length)] || kp;
-  const wrong = pickFrom(pools.other, 3, `p:${sec.uid}`, (o) => o.keyPoints.length && far(sec)(o));
+  const own = sec.keyPoints.filter(selfContained);
+  const list = own.length ? own : sec.keyPoints;
+  const right = list[Math.floor(seeded(`p:${sec.uid}`)() * list.length)] || kp;
+  const wrong = right ? wrongFor(sec, right, pools, (o) => o.keyPoints.filter(selfContained), `p:${sec.uid}`) : [];
   if (!right || wrong.length < 2) return null;
   return {
-    kind: "point", q: `«${sec.heading}» mavzusiga qaysi xulosa tegishli?`,
+    kind: "point", q: `Aynan «${sec.heading}» mavzusiga qaysi xulosa tegishli?`,
     options: [
       { t: right, ok: true, why: `To'g'ri — bu mavzuning asosiy xulosasi.${sec.warning ? ` Diqqat: ${short(sec.warning, 140)}` : ""}` },
-      ...wrong.map((o) => ({ t: o.keyPoints[0], ok: false, why: `Bu fikr boshqa mavzudan — «${o.heading}».` })),
+      ...wrong.map(([t, o]) => ({ t, ok: false, why: `Bu fikr boshqa mavzudan — «${o.heading}».` })),
     ],
   };
 }

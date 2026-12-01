@@ -4,7 +4,7 @@
  *
  * Savol turlari (hammasi tekshirilgan dars va qonun bazasidan):
  *   • "point"   — qaysi fikr shu mavzuga tegishli? To'g'ri javob — mavzuning
- *                 asosiy fikri, chalg'ituvchilar — BOSHQA sohadagi darslarning
+ *                 asosiy fikri, chalg'ituvchilar — yaqin sohadagi BOSHQA darslarning
  *                 asosiy fikrlari (ular ham to'g'ri gaplar, lekin boshqa mavzu).
  *   • "article" — «modda sarlavhasi» qaysi moddada belgilangan? Variantlar —
  *                 shu darsda uchraydigan boshqa moddalar.
@@ -13,6 +13,8 @@
  * variantlarda ham muddat yoki summa yozilmaydi.
  */
 const { pickMaterial, foreignTopics, lawState, resolveRefs, refLabel, clip } = require("./material");
+const { tokensOf, pickTexts, pickForTopic, selfContained } = require("../quizDistractors");
+const { getTopicIndex } = require("../localAI/lessonTopics");
 const { clampInt, gradeLabel, localize } = require("./audience");
 
 const Q = {
@@ -53,7 +55,7 @@ function withOptions(question, correct, wrong, rand, explain, extra = {}) {
  * @param {{ topic: string, grade?: string, lang?: string, count?: number,
  *           difficulty?: "easy"|"medium"|"hard", seed?: number }} p
  */
-async function buildQuiz({ topic, grade = "9", lang = "uz", count = 10, difficulty = "medium", seed = 1 }) {
+async function buildQuiz({ topic, grade = "9", lang = "uz", count = 10, difficulty = "hard", seed = 1 }) {
   const n = clampInt(count, 3, 30, 10);
   const nOpt = difficulty === "easy" ? 3 : 4;
   const mat = pickMaterial(topic, Math.max(n, 12));
@@ -63,8 +65,11 @@ async function buildQuiz({ topic, grade = "9", lang = "uz", count = 10, difficul
   const X = Q.uz;
   const topics = shuffle(mat.topics.filter((t) => t.keyPoints?.length), rand);
   const foreign = foreignTopics(mat.lesson, n * 4, clampInt(seed, 1, 1e6, 1));
-  let f = 0;
-  const nextForeign = () => foreign[f++ % foreign.length];
+  /* Chalg'ituvchilar: oson testda istalgan sohadan, o'rta va qiyinda — shu
+     darsga yaqin sohadan va uzunligi to'g'ri javobga yaqin. */
+  const wrongFor = (t, right, pick) => (difficulty === "easy"
+    ? pickTexts(right, tokensOf(`${t.heading} ${t.keyPoints.join(" ")}`), foreign.map(pick).filter(Boolean), nOpt - 1, rand)
+    : pickForTopic(t, getTopicIndex().topics, right, pick, nOpt - 1, rand));
 
   // Darsdagi barcha moddalar (modda savollari variantlari uchun)
   const refs = [];
@@ -92,23 +97,16 @@ async function buildQuiz({ topic, grade = "9", lang = "uz", count = 10, difficul
     const t = topics[ti++ % Math.max(1, topics.length)];
     if (!t || ti > topics.length * 2) continue;
     if (kind === "example" && t.example) {
-      const wrong = [];
-      for (let g = 0; wrong.length < nOpt - 1 && g < 40; g++) {
-        const o = nextForeign();
-        if (o && !wrong.includes(o.heading) && o.heading !== t.heading) wrong.push(o.heading);
-      }
+      const wrong = wrongFor(t, t.heading, (o) => o.heading);
       if (wrong.length < nOpt - 1) continue;
       questions.push(withOptions(`${X.example}\n${clip(t.example, 320)}`, t.heading, wrong, rand, X.why(t.heading), { kind }));
       continue;
     }
-    const kp = t.keyPoints[ti % t.keyPoints.length];
-    const wrong = [];
-    for (let g = 0; wrong.length < nOpt - 1 && g < 40; g++) {
-      const p = nextForeign()?.keyPoints?.[0];
-      if (p && !wrong.includes(clip(p, 160))) wrong.push(clip(p, 160));
-    }
+    const own = t.keyPoints.filter(selfContained);
+    const kp = clip((own.length ? own : t.keyPoints)[ti % (own.length || t.keyPoints.length)], 160);
+    const wrong = wrongFor(t, kp, (o) => clip(o.keyPoints?.find(selfContained) || "", 160));
     if (wrong.length < nOpt - 1) continue;
-    questions.push(withOptions(X.point(t.heading), clip(kp, 160), wrong, rand, X.why(t.heading), { kind: "point" }));
+    questions.push(withOptions(X.point(t.heading), kp, wrong, rand, X.why(t.heading), { kind: "point" }));
   }
 
   // Bir xil savol takrorlanmasin

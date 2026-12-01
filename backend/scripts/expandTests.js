@@ -18,6 +18,9 @@
  * Ishga tushirish:  node scripts/expandTests.js
  */
 const { TEST_CONTENT } = require("./testContentData");
+/* Qiyin savollarga o'tgan testlar (seedHardTests.js): bu yerdan eski oson
+   savollar QAYTA QO'SHILMAYDI; test yo'q bo'lsa qiyin savollar bilan ochiladi. */
+const HARD = new Map(require("./hardTests").map((t) => [t.title, t]));
 
 // Savol matnini solishtirish uchun normallashtirish: registr, ortiqcha
 // bo'shliq va o'zbek apostrofining turli variantlari (' ʼ ʻ ' ) hisobga
@@ -43,8 +46,8 @@ async function expandTests() {
     if (!found) {
       const created = await Quiz.create({
         title: tpl.title,
-        desc: tpl.desc,
-        questions: tpl.questions,
+        desc: HARD.get(tpl.title)?.desc || tpl.desc,
+        questions: HARD.get(tpl.title)?.questions || tpl.questions,
         order: tpl.order,
         published: true,
       });
@@ -53,6 +56,11 @@ async function expandTests() {
         status: "yangi test yaratildi",
         questions: created.questions.length,
       });
+      continue;
+    }
+
+    if (HARD.has(found.title)) {
+      report.push({ title: found.title, status: "qiyin test — tegilmadi", questions: found.questions.length });
       continue;
     }
 

@@ -1,5 +1,6 @@
 "use strict";
 /** VAZIYATLAR · Birinchi ish. Avvalgi 2 vaziyat `situations.js` da. */
+const step = require("./sit-step");
 const old = require("./situations");
 const pick = (id) => old.find((s) => s.id === id);
 
@@ -12,52 +13,52 @@ module.exports = [
     title: "Shartnomasiz ish",
     refs: [{ code: "MK", article: "106" }, { code: "MK", article: "127" }],
     steps: [
-      { text: "Kafega ofitsiant bo'lib ishga kirdingiz. Egasi: «Shartnoma keyin, hozir ishlayver» dedi. Bir oy o'tdi — hech qanday hujjat yo'q.", q: "Hozir nima qilasiz?", options: [
-        { t: "Yozma mehnat shartnomasi va ishga qabul buyrug'ini talab qilaman", ok: true, why: "To'g'ri. Mehnat shartnomasi yozma tuziladi va ish beruvchi ishga qabul haqida buyruq chiqarishi shart. Bu — maosh, ta'til va pensiya stajingiz kafolati." },
-        { t: "Hech narsa demayman — maosh berilyapti-ku", ok: false, why: "Xato. Rasmiylashtirilmagan ishda staj hisoblanmaydi, ijtimoiy kafolatlar bo'lmaydi va nizo chiqsa, ish faktini isbotlash qiyin." },
-        { t: "Darhol ishdan ketaman", ok: false, why: "Xato. Shoshilmang — avval huquqingizni talab qiling. Ishlagan kunlar uchun haq olish huquqingiz saqlanadi." },
-      ] },
-      { text: "Egasi: «Shartnoma talab qilsang, ishdan bo'shataman» dedi.", q: "Eng to'g'ri qadam?", options: [
-        { t: "Ish faktini tasdiqlovchi dalillarni (smena jadvali, yozishmalar, guvohlar) to'plab, mehnat inspeksiyasiga murojaat qilaman", ok: true, why: "To'g'ri. Xodim amalda ishga qo'yilgan bo'lsa, mehnat munosabati vujudga kelgan hisoblanadi. Inspeksiya rasmiylashtirishni talab qiladi." },
-        { t: "Tahdidga bo'ysunib, indamay ishlayveraman", ok: false, why: "Xato. Tahdid — huquqbuzarlik. Dalillarni hozirdan to'plab borish kerak." },
-        { t: "Ijtimoiy tarmoqda kafeni yomonlayman", ok: false, why: "Xato. Bu huquqingizni tiklamaydi va tuhmat da'vosiga sabab bo'lishi mumkin." },
-      ] },
+      step("Kafe egasi buyruq chiqardi-yu, shartnoma imzolatmadi: «Buyruq bor, shartnoma ortiqcha», dedi.", "Shartnoma va buyruq munosabati qanday?",
+        ["Buyruqqa shartnoma asos bo'ladi va mazmuni unga mos kelishi kerak", "Buyruq chiqarish uchun xodim bilan tuzilgan shartnoma asos bo'ladi."],
+        ["Buyruq shartnomaning o'rnini bosadi, agar xodim u bilan tanishgan bo'lsa", "Tanishish yozma shartnoma o'rnini bosmaydi."],
+        ["Shartnoma faqat sinov muddati tugagandan keyin, buyruq asosida tuziladi", "Ketma-ketlik teskari: avval shartnoma."],
+        ["Ikkalasidan bittasi yetarli — tanlov ish beruvchi ixtiyorida qoladi", "Qonun ikkalasini ham talab qiladi."]),
+      step("Nihoyat shartnoma bitta nusxada imzolandi. Ega: «Nusxa menda saqlanadi, senga surati yetadi», dedi.", "Qonun talabi qanday?",
+        ["Kamida ikki imzolangan nusxa bo'lib, biri xodimga beriladi", "Nusxalar bir xil kuchga ega va biri xodimda qoladi."],
+        ["Bitta nusxa yetarli, xodim undan ko'chirma olishi mumkin", "Ko'chirma teng kuchli nusxa o'rnini bosmaydi."],
+        ["Xodimga nusxa faqat uning yozma arizasi bo'lsa beriladi", "Nusxa berish arizaga bog'lanmagan."],
+        ["Xodimga nusxa faqat u ishdan bo'shayotganda topshiriladi", "Nusxa shartnoma tuzilganda beriladi."]),
     ],
   },
   {
     id: "s-minor", icon: "Sparkles",
     ask: "Necha yoshdan ishga kirish mumkin va o'smirlar uchun qanday cheklovlar bor?",
     title: "Yozgi ish o'smir uchun",
-    refs: [{ code: "MK", article: "118" }],
+    refs: [{ code: "MK", article: "118" }, { code: "MK", article: "417" }],
     steps: [
-      { text: "Ukangiz hali maktabda o'qiydi va yozgi ta'tilda do'konda ishlamoqchi. Do'kon egasi «yoshing kichik — hujjatsiz ishlaysan» dedi.", q: "Qaysi fikr to'g'ri?", options: [
-        { t: "O'smirni ishga olish qonunda belgilangan yoshdan va kerakli hollarda ota-ona (vasiy) roziligi bilan, rasmiy tartibda mumkin", ok: true, why: "To'g'ri. Qonun ishga qabul qilish yoshini va o'smirlar uchun qo'shimcha kafolatlarni belgilaydi — hujjatsiz ishlatish ularni buzadi." },
-        { t: "O'smirni faqat hujjatsiz ishlatish mumkin", ok: false, why: "Xato. Aksincha, o'smirlar mehnati qo'shimcha himoyada — rasmiylashtirish yanada muhim." },
-        { t: "Maktab o'quvchisi umuman ishlay olmaydi", ok: false, why: "Xato. Qonunda belgilangan yoshdan va shartlarda o'quvdan bo'sh vaqtda yengil ish mumkin." },
-      ] },
-      { text: "Ukangizni og'ir yuklarni tashishga va kechki smenaga qo'yishmoqchi.", q: "Bunga qanday qaraysiz?", options: [
-        { t: "Bu mumkin, chunki o'zi rozi", ok: false, why: "Xato. O'smirning roziligi qonundagi taqiqlarni bekor qilmaydi." },
-        { t: "O'smirlarni og'ir, zararli ishlarga va tungi ishga jalb qilish cheklangan — buni rad etish kerak", ok: true, why: "To'g'ri. Voyaga yetmaganlar uchun ish vaqti qisqartirilgan va og'ir, zararli, tungi ishlar cheklangan." },
-        { t: "Faqat ota-onasi qarshi bo'lsa taqiqlanadi", ok: false, why: "Xato. Taqiq ota-onaning fikriga bog'liq emas — u qonun bilan belgilangan." },
-      ] },
+      step("15 yoshli maktab o'quvchisi yozda do'konda yengil ishda ishlamoqchi. Otasi yozma rozi, onasi esa xabarsiz.", "Ota-ona roziligi bo'yicha qaysi fikr to'g'ri?",
+        ["Ota-onadan birining yozma roziligi yetarli", "O'quvchining bo'sh vaqtdagi yengil ishi uchun ota-onadan birining yozma roziligi yetadi."],
+        ["Ota-onaning ikkisi ham rozi bo'lishi shart", "Ikkala rozilik ijodiy va sport faoliyatidagi yoshi kichikroqlarga oid."],
+        ["Og'zaki rozilik ham yetarli hisoblanadi", "Rozilik yozma bo'lishi kerak."],
+        ["Rozilik o'rniga vasiylik organi ruxsati kerak", "Bu holatda bunday ruxsat talab qilinmagan."]),
+      step("Do'kon egasi o'smirni bayram kuni ishga chiqardi: «Ikki barobar to'layman, o'zi ham, otasi ham yozma rozi».", "Bu qonuniymi?",
+        ["Yo'q — rozilik ham, qo'shimcha haq ham taqiqni yo'qotmaydi", "Voyaga yetmagan xodimni bayram kuni ishga jalb qilish taqiqlangan."],
+        ["Ha — o'smir va ota-ona yozma rozilik bergani uchun", "Taqiq rozilikka bog'liq emas."],
+        ["Ha — haq oshirilgan miqdorda to'lanayotgani uchun", "Haq miqdori taqiqni bekor qilmaydi."],
+        ["Yo'q — lekin kunduzi va qisqa vaqtga bo'lsa, mumkin", "Bayram kuniga umumiy taqiq, vaqti ahamiyatsiz."]),
     ],
   },
   {
     id: "s-study-work", icon: "BookOpen",
     ask: "Ishlab turib o'qiyotgan talabaga imtihon sessiyasi uchun ta'til beriladimi?",
     title: "Ish va sessiya",
-    refs: [{ code: "MK", article: "386" }],
+    refs: [{ code: "MK", article: "386" }, { code: "MK", article: "383" }],
     steps: [
-      { text: "Siz kunduzi ishlaysiz va sirtqi bo'limda o'qiysiz. Sessiya boshlanmoqda, rahbar «ta'til yo'q, ishla» dedi.", q: "Sizda qanday huquq bor?", options: [
-        { t: "Hech qanday — o'qish shaxsiy ishingiz", ok: false, why: "Xato. Ishni o'qish bilan birga olib borayotgan xodimlar uchun qonun alohida kafolatlar beradi." },
-        { t: "Ishni o'qish bilan qo'shib borayotgan xodimga qonunda belgilangan hollarda o'quv ta'tili va kafolatlar beriladi", ok: true, why: "To'g'ri. Belgilangan shartlarda o'quv ta'tili beriladi va ish joyi saqlanadi." },
-        { t: "Faqat ish haqi saqlanmaydigan ta'til so'rash mumkin", ok: false, why: "Xato. Qonun o'quv ta'tilini alohida tartibda kafolatlaydi — faqat haqsiz ta'til bilan cheklanmaydi." },
-      ] },
-      { text: "Rahbar ta'tilga rozi bo'ldi, lekin «qaytganingda o'rning band bo'ladi» dedi.", q: "Bu qonuniymi?", options: [
-        { t: "Ha, ta'til olganingiz uchun ish joyidan ayrilasiz", ok: false, why: "Xato. Ta'tilda bo'lgan davrda xodimning ish joyi va lavozimi saqlanadi." },
-        { t: "Yo'q — o'quv ta'tili uchun ishdan bo'shatish yoki lavozimdan tushirish mumkin emas", ok: true, why: "To'g'ri. Qonuniy ta'tildan foydalanish — xodimni jazolash uchun asos emas." },
-        { t: "Faqat ish beruvchi xohlasa joy saqlanadi", ok: false, why: "Xato. Ish joyini saqlash — qonuniy kafolat, ish beruvchining xohishi emas." },
-      ] },
+      step("Siz bir vaqtda ikki universitetda sirtqi o'qiysiz va ikkala sessiyaga ham o'quv ta'tili so'radingiz.", "Kafolat qanday beriladi?",
+        ["Faqat bittasi bo'yicha, uni siz tanlaysiz", "Kafolat faqat bitta ta'lim tashkiloti bo'yicha, xodimning tanloviga ko'ra."],
+        ["Ikkalasi bo'yicha ham to'liq beriladi", "Qonun bitta tashkilot bilan cheklagan."],
+        ["Faqat bittasi bo'yicha, uni ish beruvchi tanlaydi", "Tanlov xodimniki."],
+        ["Ikkalasida o'qilgani uchun umuman berilmaydi", "Huquq yo'qolmaydi, faqat bittasiga bog'lanadi."]),
+      step("O'quv ta'tilidan qaytganingizda kadrlar bo'limi: «Bu davr ish stajiga kirmaydi», dedi.", "Qaysi javob qonunga mos?",
+        ["O'quv ta'tili ish stajiga qo'shib hisoblanadi", "Qonunda o'quv ta'tili stajga qo'shilishi aytilgan."],
+        ["U faqat haqsiz berilgan bo'lsa stajga kiradi", "Bunday shart yo'q; bu ta'til haq saqlangan holda beriladi."],
+        ["U faqat imtihonlar topshirilsa stajga kiradi", "Imtihon natijasi staj hisobiga ta'sir qilmaydi."],
+        ["U faqat ish beruvchi roziligi bilan stajga kiradi", "Staj hisobi ish beruvchi ixtiyorida emas."]),
     ],
   },
 ];

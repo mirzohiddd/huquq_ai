@@ -40,11 +40,11 @@ async function seedTests() {
   const count = await Quiz.countDocuments();
   if (count > 0) return { skipped: true, count };
 
-  const modPath = path.join(__dirname, "../../frontend/src/data/tests.js");
-  const mod = await import(`file://${modPath}`);
-  const docs = (mod.TESTS?.uz || []).map((t, i) => ({
+  // Bo'sh baza ham qiyin savollar bilan boshlanadi (tavsif — testContentData'dan)
+  const desc = new Map(require("./testContentData").TEST_CONTENT.map((t) => [t.title, t.desc]));
+  const docs = require("./hardTests").map((t, i) => ({
     title: t.title,
-    desc: t.desc,
+    desc: t.desc || desc.get(t.title) || "",
     questions: t.questions,
     order: i,
     published: true,

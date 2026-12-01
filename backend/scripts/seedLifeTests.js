@@ -12,6 +12,7 @@
 require("dotenv").config();
 const mongoose = require("mongoose");
 const { Quiz } = require("../models");
+const { validateTests } = require("./hardTests/validate");
 
 const TESTS = [
   ...require("./lifeTests/labor-family"),
@@ -31,6 +32,7 @@ function validate(t) {
 
 async function main() {
   TESTS.forEach(validate);
+  console.log("sifat:", validateTests(TESTS));
   await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 20000 });
   const last = await Quiz.findOne().sort({ order: -1 }).select("order").lean();
   let order = (last?.order ?? 0) + 1;

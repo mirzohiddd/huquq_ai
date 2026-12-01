@@ -34,7 +34,7 @@ export default function AiToolsPage() {
     lang,
     count: "10",
     qcount: "10",
-    difficulty: "medium",
+    difficulty: "hard",
     duration: "45",
   }));
   const [results, setResults] = useState({});

@@ -103,33 +103,36 @@ const LESSON = {
         "Bu qoida favqulodda vaziyatlarda juda muhim " +
         "bo'ladi.\n\n" +
         "BEKOR QILISH — ENG MUHIM QOIDA: har ikkala tomon " +
-        "ham shartnomadan bir tomonlama voz kechishi " +
-        "mumkin, lekin shartlar boshqa-boshqa:\n\n" +
-        "BUYURTMACHI voz kechsa — ijrochining haqiqatda " +
-        "ko'rgan xarajatlarini to'laydi.\n\n" +
-        "IJROCHI voz kechsa — buyurtmachiga yetkazilgan " +
-        "ZARARLARNI to'liq qoplaydi.\n\n" +
-        "⚠️ ASIMMETRIYA MANTIQIY: ijrochi professional " +
-        "tomon, u majburiyatni olgan; buyurtmachi esa " +
-        "shaxsiy ehtiyoji o'zgargani uchun voz " +
-        "kechishi mumkin.\n\n" +
-        "AMALIY XULOSA: xizmatdan voz kechayotganda " +
-        "ijrochidan xarajatlarni HUJJAT bilan " +
-        "asoslashni so'rang — \"shartnoma " +
-        "summasining yarmi\" degan talab avtomatik " +
-        "asosli emas.",
+        "ham bekor qilishni talab qilishi mumkin, " +
+        "lekin shartlar boshqa-boshqa:\n\n" +
+        "BUYURTMACHI bekor qilsa — xizmatlarning " +
+        "belgilangan BAHOSINI batamom to'laydi. Istisno: " +
+        "shartnoma ijrochining AYBLI harakatlari tufayli " +
+        "bekor qilinsa, bu shart qo'llanmaydi.\n\n" +
+        "IJROCHI bekor qilsa — buyurtmachiga yetkazilgan " +
+        "ZARARNING hammasini to'laydi. Istisno: shartnoma " +
+        "buyurtmachining aybi bilan bekor qilinsa.\n\n" +
+        "⚠️ SHUNING UCHUN SABAB HAL QILUVCHI: \"fikrim " +
+        "o'zgardi\" va \"ijrochi va'dasini buzdi\" — " +
+        "pul jihatidan butunlay boshqa oqibat.\n\n" +
+        "AMALIY XULOSA: ijrochi aybdor bo'lsa, buzilishni " +
+        "(darslar bekor bo'lgani, dastur almashgani) HUJJAT " +
+        "bilan qayd eting va talabni yozma yuboring. " +
+        "Shartnoma tuzishda pulni qaytarish tartibini " +
+        "oldindan yozdiring.",
       example:
-        "Buyurtmachi kurs xizmatidan voz kechdi — " +
-        "faqat haqiqatda qilingan xarajat to'lanadi.",
+        "Buyurtmachi fikri o'zgargani uchun kursni bekor qildi — " +
+        "xizmat bahosi to'lanadi. Markaz dasturni o'zboshimchalik " +
+        "bilan almashtirgan bo'lsa, bu shart qo'llanmasdi.",
       keyPoints: [
         "Buyurtmachi aybi bilan imkonsiz bo'lsa to'liq to'lanadi",
         "Ikkala tomon aybsiz bo'lsa xarajat qoplanadi",
-        "Buyurtmachi voz kechsa xarajatni to'laydi",
-        "Ijrochi voz kechsa zararni to'liq qoplaydi",
+        "Buyurtmachi bekor qilsa bahoni to'liq to'laydi",
+        "Ijrochi bekor qilsa zararni to'liq qoplaydi",
       ],
       warning:
-        "Voz kechishda ushlab qolinadigan summani " +
-        "hujjat bilan asoslashni talab qiling.",
+        "Bekor qilishdan oldin ijrochining aybi bor-yo'qligini " +
+        "aniqlang — to'lov majburiyati shunga bog'liq.",
       lawRefs: [
         { code: "FK2", article: "705" },
         { code: "FK2", article: "706" },

@@ -17,6 +17,7 @@
  * Material yetmasa — halol javob, aloqasiz savol qo'shilmaydi.
  */
 const { normalize, queryPrefixes, isUzCyrillic, uzCyrToLatin } = require("./text");
+const { pickForTopic, selfContained: SELF } = require("../quizDistractors");
 const { searchTopics, getTopicIndex } = require("./lessonTopics");
 
 const TEST = /(^|\s)(test\S*|тест\S*|viktorina\S*|викторин\S*)(\s|$)/;
@@ -53,7 +54,6 @@ function rng(seed) {
 }
 const shuffle = (a, r) => a.map((x) => [r(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
 const ref = (t) => t.lawRefs.slice(0, 2).map((x) => `${x.code} ${x.article}-modda`).join(", ");
-const SELF = (kp) => kp.split(/\s+/).length >= 4 && !/^(bu|u|ular|shu|bunda|unda)\b/i.test(kp);
 
 /* Test bazasidagi savollar — savol so'zlarining ko'pchiligi mos kelsa. */
 let quizCache = { at: 0, list: [] };
@@ -85,15 +85,11 @@ function matcher(topic) {
   };
 }
 
-/* Noto'g'ri variantlar — boshqa darslardagi mavzular (bir ma'noli bo'lsin). */
-function others(topic, r, pick) {
-  const all = getTopicIndex().topics;
-  const out = [];
-  for (let i = 0; out.length < 3 && i < 200; i++) {
-    const t = all[Math.floor(r() * all.length)];
-    const v = t && t.lesson !== topic.lesson && pick(t);
-    if (v && v.length < 160 && !out.includes(v)) out.push(v);
-  }
+/* Noto'g'ri variantlar — shu sohaga yaqin, lekin mazmuni kesishmaydigan
+   boshqa mavzulardan (qiyin, ammo bir ma'noli). */
+function others(topic, r, right, pick) {
+  const short = (t) => { const v = pick(t); return v && v.length < 160 ? v : null; };
+  const out = pickForTopic(topic, getTopicIndex().topics, right, short, 3, r);
   return out.length === 3 ? out : null;
 }
 
@@ -102,7 +98,7 @@ function others(topic, r, pick) {
 function topicQuestions(t, r, fits) {
   const qs = [];
   if (t.example && t.example.length >= 30 && t.example.length <= 450 && fits(`${t.heading} ${t.example}`)) {
-    const wrong = others(t, r, (o) => o.heading !== t.heading && o.heading);
+    const wrong = others(t, r, t.heading, (o) => o.heading);
     if (wrong) {
       const options = shuffle([t.heading, ...wrong], r);
       qs.push({ situation: t.example, q: "Bu vaziyat qaysi huquqiy mavzuga oid?", options, correct: options.indexOf(t.heading), explain: t.warning || t.keyPoints?.[0] || "", base: ref(t) });
@@ -110,7 +106,7 @@ function topicQuestions(t, r, fits) {
   }
   const fact = (t.keyPoints || []).find(SELF);
   if (fact && fits(`${t.heading} ${fact}`)) {
-    const wrong = others(t, r, (o) => (o.keyPoints || []).find(SELF));
+    const wrong = others(t, r, fact, (o) => (o.keyPoints || []).find(SELF));
     if (wrong) {
       const options = shuffle([fact, ...wrong], r);
       qs.push({ q: `«${t.heading}» mavzusiga oid to'g'ri fikrni belgilang.`, options, correct: options.indexOf(fact), explain: t.keyPoints.filter((k) => k !== fact).slice(0, 2).join(". "), base: ref(t) });
