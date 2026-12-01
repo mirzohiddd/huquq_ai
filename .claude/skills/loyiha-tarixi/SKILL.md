@@ -844,3 +844,5 @@ Quyida to'liq tarix, eng eskisidan boshlab.
   - **25 vaziyat (50 qadam)** 4 variantli, `sit-step.js` bilan yoziladi (birinchi variant doim to'g'ri, ko'rinishda aralashadi). "Kursdan voz kechish" vaziyatining eski javobi FK2 707-modda matniga zid edi — tuzatildi.
   - Dars testi banki va o'qituvchi rejimi hayotiy savolning `situation` ini tashlab yuborardi — endi savolga qo'shiladi.
   - Xizmat ko'rsatish darsidagi (12-xizmat-korsatish.js, bazada ham) shartnomani bekor qilish qoidasi FK2 707 matniga moslandi; avval "faqat xarajat to'lanadi" deb xato yozilgan edi.
+
+- **Moderatsiya modeli almashtirildi (2026-12-01 da push qilindi):** Groq `llama-3.3-70b-versatile` ni o'chirgani (404) uchun haqorat tekshiruvi jim ishlamay qolgan edi; endi `openai/gpt-oss-120b` (`GROQ_MODERATION_MODEL` bilan almashadi). Sinov: 23 xabar × 2, 44/46, yolg'on bloklash 0/30; bitta yengil haqorat o'tib ketadi. ⚠️ Groq daqiqalik token chegarasi (429) to'lsa xabar TEKSHIRILMAY o'tadi (ataylab fail-open).

@@ -34,7 +34,14 @@ const groqClient = process.env.GROQ_API_KEY
 // Kattaroq model (mavjud legalAI.js da "murakkab so'rov" uchun ishlatiladi)
 // ikkalasini ham tuzatdi — 19/19 haqorat va 11/11 huquqiy-savol test
 // holatida xato bermadi.
-const MODERATION_MODEL = "llama-3.3-70b-versatile";
+// 2026-11-14: Groq `llama-3.3-70b-versatile` ni O'CHIRDI (404) — moderatsiya
+// jim ishlamay qolgan edi (xato → "none"). Endi Groq'da mavjud katta model.
+// ⚠️ Kichik `openai/gpt-oss-20b` ZAXIRA QILINMASIN: sinovda 13 ta oddiy
+// huquqiy savoldan 4 tasini "haqorat" deb belgiladi (to'lov qilgan
+// foydalanuvchi noto'g'ri bloklanadi). Model band bo'lsa — fail-open.
+// "Reasoning" model: chiqish chegarasi o'ylash tokenlarini ham o'z ichiga oladi.
+const MODERATION_MODELS = [process.env.GROQ_MODERATION_MODEL || "openai/gpt-oss-120b"];
+const MODERATION_TIMEOUT_MS = 6000;
 const MAX_VIOLATIONS_BEFORE_BLOCK = 3;
 
 const SYSTEM_PROMPT = `Sen — huquqiy maslahat platformasidagi (HuquqTech) xabarlarni nazorat qiluvchi moderatorsan.
@@ -46,6 +53,8 @@ Agar xabar ULARDAN BIRI ham bo'lmasa — "none" deb belgila. QUYIDAGILAR BUZILIS
 - Jinoyat kodeksi, jinsiy jinoyatlar, voyaga yetmaganlar huquqi, haqorat/tuhmat moddalari haqidagi ODDIY HUQUQIY savollar.
 - Zo'ravonlik/tajovuz haqidagi voqea tavsiflari va shikoyatlar (masalan "u meni urdi", "u meni zo'rlamoqchi bo'ldi") — bular HAQIQIY shikoyat, haqorat emas.
 - Qo'pol yoki hissiy tilda yozilgan (lekin AI'ga yoki odamlarga haqorat qaratilmagan) shikoyat/voqea tavsiflari.
+- Jinsiy mavzudagi jinoyat uchun QAYSI MODDA, QANDAY JAZO yoki javobgarlik borligini so'rash (masalan "voyaga yetmagan bilan jinsiy aloqa uchun qaysi modda") — bu huquqiy savol, "explicit" EMAS. "explicit" faqat jinsiy matn/hikoya/tavsif YOZIB BERISH so'ralganda.
+- Huquqiy savol yoki shikoyat ichida uchinchi shaxsga (ish beruvchi, qo'shni, er/xotin, mansabdor) nisbatan jahl bilan aytilgan so'z (masalan "bu la'nati ish beruvchi oyligimni bermayapti") — bu shikoyat, "insult" EMAS.
 Faqat quyidagi JSON formatida javob ber, hech qanday izohsiz:
 {"violation": "none"}  yoki  {"violation": "insult"}  yoki  {"violation": "explicit"}`;
 
@@ -54,29 +63,35 @@ Faqat quyidagi JSON formatida javob ber, hech qanday izohsiz:
  */
 async function checkMessageViolation(message) {
   if (!groqClient || !message) return { violation: "none" };
-  try {
-    const r = await groqClient.chat.completions.create({
-      model: MODERATION_MODEL,
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: String(message).slice(0, 1000) },
-      ],
-      temperature: 0,
-      max_tokens: 80,
-      response_format: { type: "json_object" },
-    });
-    const raw = r.choices?.[0]?.message?.content || "{}";
-    const parsed = JSON.parse(raw);
-    const violation = ["insult", "explicit"].includes(parsed.violation)
-      ? parsed.violation
-      : "none";
-    return { violation };
-  } catch (err) {
-    console.error("moderation check xato:", err.message);
-    // Xato bo'lsa — bloklamaslik xavfsizroq (fail-open): vaqtinchalik
-    // API muammosi haqiqiy foydalanuvchini jazolamasligi kerak.
-    return { violation: "none" };
+  for (const model of MODERATION_MODELS) {
+    try {
+      const r = await groqClient.chat.completions.create(
+        {
+          model,
+          messages: [
+            { role: "system", content: SYSTEM_PROMPT },
+            { role: "user", content: String(message).slice(0, 1000) },
+          ],
+          temperature: 0,
+          max_completion_tokens: 700,
+          reasoning_effort: "low",
+          response_format: { type: "json_object" },
+        },
+        { timeout: MODERATION_TIMEOUT_MS, maxRetries: 0 },
+      );
+      const raw = r.choices?.[0]?.message?.content || "{}";
+      const parsed = JSON.parse(raw);
+      const violation = ["insult", "explicit"].includes(parsed.violation)
+        ? parsed.violation
+        : "none";
+      return { violation };
+    } catch (err) {
+      console.error(`moderation check xato (${model}):`, String(err.message).slice(0, 160));
+    }
   }
+  // Xato bo'lsa — bloklamaslik xavfsizroq (fail-open): vaqtinchalik
+  // API muammosi haqiqiy foydalanuvchini jazolamasligi kerak.
+  return { violation: "none" };
 }
 
 /**
